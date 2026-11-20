@@ -24,3 +24,9 @@ process YOURGPUPROCESS {
     # ...
 }
 ```
+
+## Local scratch
+
+By default, task work directories live on NFS at `/nfs/scratch/nf-core_work/`. To stage a task's work directory on the compute node's local disk instead, add `localscratch` to the profile list: `-profile daisybio,<singularity/apptainer/conda/mamba>,localscratch`.
+
+This moves a task's intermediate and temporary files off NFS onto `/localscratch` on the node it runs on, which may speed up I/O-heavy tasks, see Nextflow's [`scratch` directive docs](https://docs.seqera.io/nextflow/reference/process/directives/scratch). The benefit is unclear and workload-dependent, so test it for your specific pipeline rather than assuming it will help. Make sure the node has enough free space in `/localscratch` for your task's data.
