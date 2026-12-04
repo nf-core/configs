@@ -7,6 +7,8 @@ This will automatically download and apply ['daisybio.config'](../conf/daisybio.
 The config file will set slurm as a scheduler for the compute cluster, define max resources, and specify cache locations for singularity, apptainer, conda, and iGenomes.
 Pipeline-specific parameters still need to be configured manually.
 
+Prefer `apptainer` over `singularity` where possible, especially for large images: `singularity` runs unprivileged on this cluster and extracts each image on every task, which gets slower as images get bigger.
+
 ## Keep work directories
 
 Work directories will be kept at `/nfs/scratch/nf-core_work/` in a directory named after the full path of the launch directory ("." separated). They are automatically removed after a successful pipeline run. To keep the intermediate files, e.g. for using the `-resume` function, add `keep_work` as a profile: `-profile daisybio,<singularity/apptainer/conda/mamba>,keep_work`.
