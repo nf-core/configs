@@ -27,6 +27,12 @@ process YOURGPUPROCESS {
 }
 ```
 
+## Job arrays
+
+For pipelines with many small, same-shaped tasks, add `array` to the profile list: `-profile daisybio,<singularity/apptainer/conda/mamba>,array`.
+
+This batches up to 10 tasks of the same process into a single Slurm job array, reducing load on the scheduler, see Nextflow's [`array` directive docs](https://docs.seqera.io/nextflow/reference/process/directives/array). A failed task is retried individually, not as part of an array.
+
 ## Local scratch
 
 By default, task work directories live on NFS at `/nfs/scratch/nf-core_work/`. To stage a task's work directory on the compute node's local disk instead, add `localscratch` to the profile list: `-profile daisybio,<singularity/apptainer/conda/mamba>,localscratch`.
