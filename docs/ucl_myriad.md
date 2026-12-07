@@ -7,7 +7,7 @@ All nf-core pipelines have been successfully configured for use on UCL's [Myriad
 
 ## Using Nextflow on Myriad
 
-Before running an nf-core pipeline you will need to set up Java, Apptainer and Nextflow.
+Before running an nf-core pipeline you will need to set up Java and Nextflow.
 
 ### Java
 
@@ -21,13 +21,7 @@ echo 'export JAVA_CMD=$HOME/opt/java21/bin/java' >> ~/.bashrc
 
 ### Apptainer
 
-The profile runs containers with Apptainer. Load it before launching a pipeline; the pipeline's jobs inherit your environment:
-
-```bash
-module load apptainer
-```
-
-Container images are cached in `~/Scratch/.apptainer/pull`, so later runs reuse them.
+Myriad should already have apptainer pre-installed, so no need to install it. This will be your container engine in nextflow.
 
 ### Install Nextflow
 
