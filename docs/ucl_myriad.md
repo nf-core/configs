@@ -68,5 +68,15 @@ nextflow run nf-core/your-pipeline -profile ucl_myriad --outdir your/output/dire
 
 - Each step is a Slurm job in the `myriad` partition. Myriad has no default QOS, so each job gets one: `1cpu72h` for single-core jobs, `highcpu48h` for multi-core jobs. Each also gets 10 GB of local `$TMPDIR` (`--gres=tmpfs:10G`); Slurm otherwise gives 100 MiB.
 - Steps are capped at 36 cores, 1483 GB (the high-memory B nodes; standard D nodes have 160 GB) and 48 hours, the `highcpu48h` limit.
-- Steps with the `process_gpu` label go to the `gpu` partition with the `freegpu` QOS and one GPU (V100 or A100).
+- Steps that request a GPU (an `accelerator`) go to the `gpu` partition with the `freegpu` QOS, with the number of GPUs they request (one by default) and 20 GB of `$TMPDIR`. Apptainer gets `--nv` so the container can use them.
 - Apptainer binds your home directory and the launch directory.
+
+## Running on GPUs
+
+nf-core pipelines that support GPUs request one for their GPU steps when you add the `gpu` profile:
+
+```bash
+nextflow run nf-core/your-pipeline -profile ucl_myriad,gpu --outdir your/output/directory
+```
+
+The general-access GPU nodes on Myriad have V100 (type E, 2 per node) or A100 40G (type L, 4 per node) GPUs. By default a job can land on either. To choose one, add `--myriad_gpu_type v100` or `--myriad_gpu_type a100`. A process that sets its own accelerator type, such as `accelerator 1, type: 'a100'`, overrides this. Other types stop the run with an error.
