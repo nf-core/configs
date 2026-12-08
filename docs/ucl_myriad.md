@@ -11,17 +11,17 @@ Before running an nf-core pipeline you will need to set up Java and Nextflow.
 
 ### Java
 
-Nextflow needs Java 17 or later. Myriad-ng has no Java module, and the system Java is older, so install Java in your home directory, for example with conda from the `miniforge3` module (`module avail miniforge3` lists the version), and point Nextflow at it with `JAVA_CMD`:
+Nextflow needs Java 17 or later. Myriad-ng's software stack includes OpenJDK, so load it as a module (`module avail openjdk` lists the versions):
 
 ```bash
-module load miniforge3/24.3.0-0/gcc-12.3.0
-conda create -y -p ~/opt/java21 -c conda-forge openjdk=21
-echo 'export JAVA_CMD=$HOME/opt/java21/bin/java' >> ~/.bashrc
+module load openjdk/21.0.3_9/gcc-12.3.0-kx7sucd
 ```
+
+To have Java available every time you log in, add the same line to your `~/.bashrc`.
 
 ### Apptainer
 
-Myriad should already have apptainer pre-installed, so no need to install it. This will be your container engine in nextflow.
+Apptainer is installed system-wide on Myriad-ng, so there is nothing to install or load. The profile uses it to run each pipeline step in a container.
 
 ### Install Nextflow
 
@@ -43,7 +43,6 @@ To use a particular Nextflow version, set `NXF_VER` (e.g. `export NXF_VER=26.10.
 To run the pipeline, make sure to add `-profile ucl_myriad`. This will download and launch the [`ucl_myriad.config`](../conf/ucl_myriad.config), which submits each step of the pipeline as a Slurm job and runs it with Apptainer.
 
 ```bash
-module load apptainer
 nextflow run nf-core/your-pipeline -profile ucl_myriad --outdir your/output/directory
 ```
 
@@ -61,7 +60,7 @@ Nextflow itself uses little CPU, but it runs until the whole pipeline has finish
 #SBATCH --time=72:00:00
 #SBATCH --mem=8G
 
-module load apptainer
+module load openjdk/21.0.3_9/gcc-12.3.0-kx7sucd
 nextflow run nf-core/your-pipeline -profile ucl_myriad --outdir your/output/directory -resume
 ```
 
