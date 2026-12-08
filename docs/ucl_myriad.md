@@ -1,55 +1,82 @@
 # nf-core/configs: Myriad Configuration
 
-All nf-core pipelines have been successfully configured for use on UCL's myriad cluster [University College London](https://www.rc.ucl.ac.uk/docs/Clusters/Myriad/).
+All nf-core pipelines have been successfully configured for use on UCL's [Myriad cluster](https://www.rc.ucl.ac.uk/docs/Clusters/Myriad/), on its Slurm scheduler.
+
+> [!NOTE]
+> UCL is moving all of Myriad from SGE to Slurm ("Myriad-ng") in December 2026. This profile is for the Slurm side: log in to `myriad-ng.rc.ucl.ac.uk`. On the old SGE side, add `--custom_config_version 8deafa6379a82e05979e445f40c43197d9155085` to your command to use the previous, SGE version of this profile.
 
 ## Using Nextflow on Myriad
 
-Before running an nf-core pipeline you will need to set up the requirements and install Nextflow.
+Before running an nf-core pipeline you will need to set up Java and Nextflow.
 
-### Requirements
+### Java
 
-You will need the java 11 or later to install and run Nextflow. Different java versions are available in the cluster. To avoid any compatibily issues, use the latest version of `java/temurin`. You can do this by placing the next line inside your `.bashrc`:
+Nextflow needs Java 17 or later. Myriad-ng's software stack includes OpenJDK, so load it as a module (`module avail openjdk` lists the versions):
 
 ```bash
-module load java/temurin-17/17.0.2_8
-
+module load openjdk/21.0.3_9/gcc-12.3.0-kx7sucd
 ```
 
-You can check for other java versions using the `module avail java` command, and load the corresponding version by including `module load java/your-version` inside your `.bashrc`.
+To have Java available every time you log in, add the same line to your `~/.bashrc`.
+
+### Apptainer
+
+Apptainer is installed system-wide on Myriad-ng, so there is nothing to install or load. The profile uses it to run each pipeline step in a container.
 
 ### Install Nextflow
 
-Download the latest release of nextflow. Warning: the self-update line should update to the latest version, but sometimes not, so please check which is the latest release (https://github.com/nextflow-io/nextflow/releases), you can then manually set this by entering (`NXF_VER=XX.XX.X`).
-
 ```bash
-## Download Nextflow-all
+mkdir -p ~/bin && cd ~/bin
 curl -s https://get.nextflow.io | bash
-NXF_VER=XX.XX.X
-nextflow -self-update
-chmod a+x nextflow
-mv nextflow ~/bin/nextflow
-
 ```
 
-Then make sure that your bin PATH is executable, by placing the following line in your `.bash_profile`:
+Then make sure `~/bin` is on your `PATH`, by placing the following line in your `~/.bash_profile`:
 
 ```bash
 export PATH=$PATH:$HOME/bin
-
 ```
+
+To use a particular Nextflow version, set `NXF_VER` (e.g. `export NXF_VER=26.10.7`); check the latest release at <https://github.com/nextflow-io/nextflow/releases>.
 
 ## Running an nf-core pipeline
 
-To run the pipeline, make sure to add `-profile ucl_myriad`. This will download and launch the [`ucl_myriad.config`](../conf/ucl_myriad.config) which has been pre-configured with a setup suitable for the myriad cluster, as well as use the correct container engine for myriad.
+To run the pipeline, make sure to add `-profile ucl_myriad`. This will download and launch the [`ucl_myriad.config`](../conf/ucl_myriad.config), which submits each step of the pipeline as a Slurm job and runs it with Apptainer.
 
 ```bash
 nextflow run nf-core/your-pipeline -profile ucl_myriad --outdir your/output/directory
-
 ```
 
 You can check your set up is correct by using `-profile test` before running the pipeline with your own data.
 
 ```bash
 nextflow run nf-core/your-pipeline -profile test,ucl_myriad --outdir your/output/directory
-
 ```
+
+Nextflow itself uses little CPU, but it runs until the whole pipeline has finished. Run it in the background (`-bg`), or as a single-core job, which can run for up to 72 hours. If it stops, run the same command again with `-resume`; finished steps are kept.
+
+```bash
+#!/bin/bash -l
+#SBATCH --qos=1cpu72h
+#SBATCH --time=72:00:00
+#SBATCH --mem=8G
+
+module load openjdk/21.0.3_9/gcc-12.3.0-kx7sucd
+nextflow run nf-core/your-pipeline -profile ucl_myriad --outdir your/output/directory -resume
+```
+
+## What the profile sets
+
+- Each step is a Slurm job in the `myriad` partition. Myriad has no default QOS, so each job gets one: `1cpu72h` for single-core jobs, `highcpu48h` for multi-core jobs. Each also gets 10 GB of local `$TMPDIR` (`--gres=tmpfs:10G`); Slurm otherwise gives 100 MiB.
+- Steps are capped at 36 cores, 1483 GB (the high-memory B nodes; standard D nodes have 160 GB) and 48 hours, the `highcpu48h` limit.
+- Steps that request a GPU (an `accelerator`) go to the `gpu` partition with the `freegpu` QOS, with the number of GPUs they request (one by default) and 20 GB of `$TMPDIR`. Apptainer gets `--nv` so the container can use them.
+- Apptainer binds your home directory and the launch directory.
+
+## Running on GPUs
+
+nf-core pipelines that support GPUs request one for their GPU steps when you add the `gpu` profile:
+
+```bash
+nextflow run nf-core/your-pipeline -profile ucl_myriad,gpu --outdir your/output/directory
+```
+
+The general-access GPU nodes on Myriad have V100 (type E, 2 per node) or A100 40G (type L, 4 per node) GPUs. By default a job can land on either. To choose one, add `--myriad_gpu_type v100` or `--myriad_gpu_type a100`. A process that sets its own accelerator type, such as `accelerator 1, type: 'a100'`, overrides this. Other types stop the run with an error.
